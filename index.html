@@ -386,9 +386,10 @@
         // ===== TEMA =====
         let temaAtual = localStorage.getItem('temaApp') || 'escuro';
 
+        // MAPA CORRIGIDO: servidores CARTO (não bloqueiam o APK)
         const urlsMapa = {
             escuro: 'https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png',
-            claro: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png'
+            claro: 'https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png'
         };
 
         function aplicarTema() {
@@ -396,7 +397,7 @@
             document.getElementById('btnTema').innerText = temaAtual === 'claro' ? '🌙' : '☀️';
             if (map) {
                 if (camadaMapa) map.removeLayer(camadaMapa);
-                camadaMapa = L.tileLayer(urlsMapa[temaAtual], { maxZoom: 19, attribution: '© OpenStreetMap' }).addTo(map);
+                camadaMapa = L.tileLayer(urlsMapa[temaAtual], { maxZoom: 19, attribution: '© OpenStreetMap, © CARTO' }).addTo(map);
             }
         }
 
