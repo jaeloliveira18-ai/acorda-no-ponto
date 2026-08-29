@@ -386,18 +386,34 @@
         // ===== TEMA =====
         let temaAtual = localStorage.getItem('temaApp') || 'escuro';
 
-        // MAPA CORRIGIDO: servidores CARTO (não bloqueiam o APK)
-        const urlsMapa = {
-            escuro: 'https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png',
-            claro: 'https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png'
-        };
+        // ===== MAPAS: Esri (grátis, sem chave, sem marca d'água, não bloqueia APK) =====
+        function criarCamadaMapa(tema) {
+            if (tema === 'claro') {
+                return L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}', {
+                    maxZoom: 19,
+                    attribution: '© OpenStreetMap, © Esri'
+                });
+            }
+            // Escuro: base cinza-escuro + camada de nomes de ruas
+            return L.layerGroup([
+                L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}', {
+                    maxZoom: 16,
+                    attribution: '© Esri'
+                }),
+                L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Reference/MapServer/tile/{z}/{y}/{x}', {
+                    maxZoom: 16,
+                    attribution: ''
+                })
+            ]);
+        }
 
         function aplicarTema() {
             document.body.classList.toggle('tema-claro', temaAtual === 'claro');
             document.getElementById('btnTema').innerText = temaAtual === 'claro' ? '🌙' : '☀️';
             if (map) {
                 if (camadaMapa) map.removeLayer(camadaMapa);
-                camadaMapa = L.tileLayer(urlsMapa[temaAtual], { maxZoom: 19, attribution: '© OpenStreetMap, © CARTO' }).addTo(map);
+                camadaMapa = criarCamadaMapa(temaAtual);
+                camadaMapa.addTo(map);
             }
         }
 
