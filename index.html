@@ -1,0 +1,654 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <!-- LINHAS ANTI-CACHE (atualizações instantâneas) -->
+    <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+    <meta http-equiv="Pragma" content="no-cache">
+    <meta http-equiv="Expires" content="0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="theme-color" content="#0b0f1a">
+    <title>Acorda no Ponto</title>
+
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+    <style>
+        /* ===== TEMAS COM VARIÁVEIS ===== */
+        :root {
+            --fundo1: #0b0f1a;
+            --fundo2: #131a2b;
+            --card: rgba(255,255,255,0.06);
+            --borda: rgba(255,255,255,0.12);
+            --texto: #f1f5f9;
+            --suave: #94a3b8;
+            --grad1: #6366f1;
+            --grad2: #22d3ee;
+            --sombra: 0 10px 30px rgba(0,0,0,0.35);
+        }
+
+        body.tema-claro {
+            --fundo1: #eef2f9;
+            --fundo2: #e3eaf6;
+            --card: rgba(255,255,255,0.8);
+            --borda: rgba(15,23,42,0.08);
+            --texto: #0f172a;
+            --suave: #64748b;
+            --sombra: 0 10px 30px rgba(15,23,42,0.1);
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: linear-gradient(160deg, var(--fundo1), var(--fundo2));
+            background-attachment: fixed;
+            color: var(--texto);
+            min-height: 100vh;
+            transition: background 0.4s, color 0.4s;
+            padding-bottom: 20px;
+        }
+
+        /* ===== TOPO LIMPO: SÓ O NOME ===== */
+        .topo {
+            position: relative;
+            text-align: center;
+            padding: 22px 15px 14px;
+        }
+
+        .topo h1 {
+            font-size: 26px;
+            font-weight: 800;
+            letter-spacing: -0.5px;
+            background: linear-gradient(90deg, var(--grad1), var(--grad2));
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+        }
+
+        /* Botão de tema flutuante */
+        .btn-tema {
+            position: absolute;
+            top: 20px;
+            right: 16px;
+            width: 44px;
+            height: 44px;
+            border-radius: 50%;
+            border: 1px solid var(--borda);
+            background: var(--card);
+            backdrop-filter: blur(10px);
+            font-size: 18px;
+            cursor: pointer;
+            color: var(--texto);
+            box-shadow: var(--sombra);
+        }
+
+        /* Chips de status */
+        .chips {
+            display: flex;
+            justify-content: center;
+            gap: 8px;
+            margin-bottom: 12px;
+        }
+        .chip {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            padding: 6px 14px;
+            border-radius: 20px;
+            background: var(--card);
+            border: 1px solid var(--borda);
+            backdrop-filter: blur(10px);
+            font-size: 12px;
+            font-weight: 600;
+            color: var(--suave);
+        }
+        .ponto {
+            width: 8px; height: 8px; border-radius: 50%;
+            background: #22c55e;
+            box-shadow: 0 0 8px #22c55e;
+        }
+        .ponto.off { background: #ef4444; box-shadow: 0 0 8px #ef4444; }
+
+        /* ===== BUSCA (PILL DE VIDRO) ===== */
+        .busca-wrap {
+            display: flex;
+            gap: 8px;
+            margin: 0 16px 14px;
+            padding: 6px;
+            border-radius: 18px;
+            background: var(--card);
+            border: 1px solid var(--borda);
+            backdrop-filter: blur(10px);
+        }
+        #busca {
+            flex: 1;
+            border: none;
+            background: transparent;
+            color: var(--texto);
+            font-size: 15px;
+            padding: 10px 12px;
+            outline: none;
+            min-width: 0;
+        }
+        #busca::placeholder { color: var(--suave); }
+        .btn-buscar {
+            padding: 10px 18px;
+            border: none;
+            border-radius: 14px;
+            background: linear-gradient(135deg, var(--grad1), var(--grad2));
+            color: #fff;
+            font-weight: 700;
+            font-size: 14px;
+            cursor: pointer;
+        }
+
+        /* ===== MAPA ARREDONDADO ===== */
+        .mapa-wrap {
+            margin: 0 16px 16px;
+            border-radius: 24px;
+            overflow: hidden;
+            border: 1px solid var(--borda);
+            box-shadow: var(--sombra);
+            position: relative;
+        }
+        #map { height: 40vh; width: 100%; background: #ccc; }
+
+        .btn-centro {
+            position: absolute;
+            bottom: 14px;
+            right: 14px;
+            width: 48px;
+            height: 48px;
+            border-radius: 50%;
+            border: none;
+            background: linear-gradient(135deg, var(--grad1), var(--grad2));
+            color: #fff;
+            font-size: 20px;
+            cursor: pointer;
+            z-index: 1000;
+            box-shadow: 0 6px 16px rgba(99,102,241,0.5);
+        }
+
+        /* ===== PAINEL EM CARDS ===== */
+        .painel {
+            padding: 0 16px;
+            max-width: 600px;
+            margin: 0 auto;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .card {
+            background: var(--card);
+            border: 1px solid var(--borda);
+            border-radius: 20px;
+            backdrop-filter: blur(10px);
+            padding: 14px;
+        }
+
+        .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+
+        button {
+            padding: 14px;
+            border: none;
+            border-radius: 14px;
+            font-size: 15px;
+            font-weight: 700;
+            cursor: pointer;
+            color: #fff;
+            touch-action: manipulation;
+            transition: transform 0.15s;
+        }
+        button:active { transform: scale(0.96); }
+        button:disabled { background: var(--borda) !important; color: var(--suave); }
+
+        .btn-grad {
+            background: linear-gradient(135deg, var(--grad1), var(--grad2));
+            box-shadow: 0 8px 20px rgba(99,102,241,0.35);
+            width: 100%;
+        }
+        .btn-casa { background: linear-gradient(135deg, #a855f7, #7c3aed); }
+        .btn-trabalho { background: linear-gradient(135deg, #14b8a6, #0d9488); }
+        .btn-parar { background: linear-gradient(135deg, #ef4444, #dc2626); display: none; width: 100%; }
+        .btn-compartilhar { background: linear-gradient(135deg, #3b82f6, #2563eb); width: 100%; }
+
+        .favoritos {
+            display: flex;
+            gap: 8px;
+            overflow-x: auto;
+            padding: 4px 2px;
+            scrollbar-width: none;
+        }
+        .favoritos::-webkit-scrollbar { display: none; }
+        .btn-fav {
+            background: transparent;
+            border: 1px solid var(--grad2);
+            color: var(--grad2);
+            white-space: nowrap;
+            width: auto;
+            padding: 10px 16px;
+            border-radius: 20px;
+            font-size: 13px;
+        }
+
+        .linha-config { display: flex; align-items: center; gap: 10px; }
+        .linha-config label { flex: 1; font-size: 13px; color: var(--suave); text-align: left; font-weight: 600; }
+        .linha-config select {
+            flex: 1;
+            padding: 12px;
+            border-radius: 12px;
+            border: 1px solid var(--borda);
+            background: var(--fundo2);
+            color: var(--texto);
+            font-size: 14px;
+            font-weight: 700;
+        }
+
+        .stats { display: none; grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
+        .stats.show { display: grid; }
+        .stat {
+            background: var(--card);
+            border: 1px solid var(--borda);
+            border-radius: 16px;
+            padding: 12px 4px;
+            text-align: center;
+            backdrop-filter: blur(10px);
+        }
+        .stat small { display: block; font-size: 9px; color: var(--suave); letter-spacing: 1px; margin-bottom: 4px; }
+        .stat strong { font-size: 15px; color: var(--grad2); }
+
+        #status {
+            font-weight: 700;
+            font-size: 17px;
+            text-align: center;
+            min-height: 24px;
+        }
+        #eta { font-size: 13px; color: var(--grad2); text-align: center; min-height: 18px; margin-top: 6px; }
+
+        .aviso-offline {
+            display: none;
+            background: linear-gradient(135deg, #f59e0b, #d97706);
+            color: #000;
+            padding: 12px;
+            border-radius: 14px;
+            font-size: 13px;
+            font-weight: 700;
+            text-align: center;
+        }
+        .aviso-offline.show { display: block; }
+
+        .indicador-atividade {
+            display: none;
+            color: #22c55e;
+            font-weight: 700;
+            font-size: 13px;
+            text-align: center;
+            animation: piscar 1.5s infinite;
+        }
+        .indicador-atividade.show { display: block; }
+        @keyframes piscar { 0%,100% { opacity: 1; } 50% { opacity: 0.4; } }
+
+        /* ===== RODAPÉ COM OCruel ===== */
+        .creditos {
+            text-align: center;
+            font-size: 13px;
+            color: var(--suave);
+            padding: 14px 0 5px;
+        }
+        .creditos strong {
+            background: linear-gradient(90deg, var(--grad1), var(--grad2));
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+            font-weight: 800;
+            font-size: 15px;
+        }
+
+        .leaflet-control-attribution { font-size: 9px !important; }
+    </style>
+</head>
+<body>
+
+    <!-- TOPO: SÓ O NOME -->
+    <header class="topo">
+        <button class="btn-tema" id="btnTema" onclick="alternarTema()">🌙</button>
+        <h1>🚌 Acorda no Ponto</h1>
+    </header>
+
+    <!-- BUSCA -->
+    <div class="busca-wrap">
+        <input type="text" id="busca" placeholder="Buscar endereço ou rua..." autocomplete="off">
+        <button class="btn-buscar" onclick="buscarEndereco()">Buscar</button>
+    </div>
+
+    <!-- MAPA -->
+    <div class="mapa-wrap">
+        <div id="map"></div>
+        <button class="btn-centro" onclick="centralizarEmMim()">◎</button>
+    </div>
+
+    <!-- PAINEL -->
+    <main class="painel">
+
+        <div class="card grid-2">
+            <button class="btn-casa" onclick="salvarComo('Casa')">🏠 Casa</button>
+            <button class="btn-trabalho" onclick="salvarComo('Trabalho')">💼 Trabalho</button>
+        </div>
+
+        <div class="card favoritos" id="listaFavoritos"></div>
+
+        <div class="card linha-config">
+            <label for="distanciaSelect">Me avisar quando faltar:</label>
+            <select id="distanciaSelect">
+                <option value="300">300 m</option>
+                <option value="500" selected>500 m</option>
+                <option value="1000">1 km</option>
+            </select>
+        </div>
+
+        <div class="stats" id="stats">
+            <div class="stat"><small>VELOCIDADE</small><strong id="statVel">0 km/h</strong></div>
+            <div class="stat"><small>PERCORRIDO</small><strong id="statPerc">0 m</strong></div>
+            <div class="stat"><small>FALTAM</small><strong id="statFalta">-- m</strong></div>
+        </div>
+
+        <div class="card">
+            <div class="chips">
+                <div class="chip"><div class="ponto" id="pontoGPS"></div><span id="textoGPS">GPS...</span></div>
+                <div class="chip"><div class="ponto" id="pontoNet"></div><span id="textoNet">Rede...</span></div>
+            </div>
+            <p id="status">Obtendo sua localização...</p>
+            <p id="eta"></p>
+            <p class="indicador-atividade" id="indicadorAtividade">🛰️ Rastreando trajeto em tempo real...</p>
+        </div>
+
+        <div class="aviso-offline" id="avisoOffline">📡 Sem internet — o alarme continua funcionando!</div>
+
+        <button class="btn-grad" id="btnAtivar" onclick="iniciarViagem()" disabled>🚀 Iniciar Viagem</button>
+        <button class="btn-parar" id="btnParar" onclick="pararViagem()">⏹️ Parar Monitoramento</button>
+        <button class="btn-compartilhar" onclick="compartilharLocalizacao()">📤 Compartilhar minha localização</button>
+
+        <!-- RODAPÉ: OCruel EM BAIXO -->
+        <p class="creditos">Desenvolvido por <strong>OCruel</strong> 🚀</p>
+    </main>
+
+    <script>
+        let map, camadaMapa;
+        let destinoLat = null, destinoLng = null;
+        let usuarioLat = null, usuarioLng = null;
+        let marcadorDestino = null, marcadorUsuario = null;
+        let idRastreio = null, travaDeTela = null;
+        let alarmeDisparado = false;
+        let distanciaPercorrida = 0, ultimaPosicao = null;
+
+        // ===== TEMA =====
+        let temaAtual = localStorage.getItem('temaApp') || 'escuro';
+
+        const urlsMapa = {
+            escuro: 'https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png',
+            claro: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png'
+        };
+
+        function aplicarTema() {
+            document.body.classList.toggle('tema-claro', temaAtual === 'claro');
+            document.getElementById('btnTema').innerText = temaAtual === 'claro' ? '🌙' : '☀️';
+            if (map) {
+                if (camadaMapa) map.removeLayer(camadaMapa);
+                camadaMapa = L.tileLayer(urlsMapa[temaAtual], { maxZoom: 19, attribution: '© OpenStreetMap' }).addTo(map);
+            }
+        }
+
+        function alternarTema() {
+            temaAtual = (temaAtual === 'escuro') ? 'claro' : 'escuro';
+            localStorage.setItem('temaApp', temaAtual);
+            aplicarTema();
+        }
+
+        // ===== MAPA =====
+        map = L.map('map').setView([-15.7942, -47.8821], 13);
+        aplicarTema();
+
+        map.on('click', function(e) {
+            destinoLat = e.latlng.lat;
+            destinoLng = e.latlng.lng;
+            alarmeDisparado = false;
+            atualizarMarcador('Nova Parada');
+            setStatus('Destino marcado!');
+            document.getElementById('btnAtivar').disabled = false;
+        });
+
+        // ===== REDE =====
+        function atualizarConexao() {
+            const on = navigator.onLine;
+            document.getElementById('pontoNet').classList.toggle('off', !on);
+            document.getElementById('textoNet').innerText = on ? 'Online' : 'Offline';
+            document.getElementById('avisoOffline').classList.toggle('show', !on);
+        }
+        window.addEventListener('online', atualizarConexao);
+        window.addEventListener('offline', atualizarConexao);
+        atualizarConexao();
+
+        // ===== BUSCA =====
+        async function buscarEndereco() {
+            const termo = document.getElementById('busca').value.trim();
+            if (!termo) { alert('Digite um endereço!'); return; }
+            setStatus('🔍 Buscando...');
+            try {
+                const resp = await fetch('https://nominatim.openstreetmap.org/search?q=' +
+                    encodeURIComponent(termo) + '&format=json&limit=1',
+                    { headers: { 'Accept-Language': 'pt-BR' } });
+                const dados = await resp.json();
+                if (dados.length > 0) {
+                    destinoLat = parseFloat(dados[0].lat);
+                    destinoLng = parseFloat(dados[0].lon);
+                    alarmeDisparado = false;
+                    map.setView([destinoLat, destinoLng], 17);
+                    atualizarMarcador(dados[0].display_name.split(',')[0]);
+                    setStatus('📍 ' + dados[0].display_name.split(',')[0]);
+                    document.getElementById('btnAtivar').disabled = false;
+                } else setStatus('❌ Endereço não encontrado.');
+            } catch (e) { setStatus('⚠️ Erro na busca.'); }
+        }
+        document.getElementById('busca').addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') buscarEndereco();
+        });
+
+        // ===== GPS =====
+        function obterLocalizacao() {
+            if (!navigator.geolocation) { setStatus('⚠️ GPS não suportado.'); return; }
+            navigator.geolocation.getCurrentPosition(function(pos) {
+                usuarioLat = pos.coords.latitude;
+                usuarioLng = pos.coords.longitude;
+                document.getElementById('pontoGPS').classList.remove('off');
+                document.getElementById('textoGPS').innerText = 'GPS ativo';
+                map.setView([usuarioLat, usuarioLng], 15);
+                desenharUsuario();
+                setStatus('✅ Pronto! Toque no mapa ou busque um endereço.');
+            }, function() {
+                document.getElementById('pontoGPS').classList.add('off');
+                document.getElementById('textoGPS').innerText = 'GPS negado';
+                setStatus('⚠️ Permita o acesso à localização!');
+            }, { enableHighAccuracy: true, timeout: 15000 });
+        }
+
+        function desenharUsuario() {
+            if (marcadorUsuario) map.removeLayer(marcadorUsuario);
+            marcadorUsuario = L.circleMarker([usuarioLat, usuarioLng], {
+                color: '#22c55e', fillColor: '#22c55e', fillOpacity: 0.9, radius: 9
+            }).addTo(map).bindPopup('<b>Você está aqui</b>');
+        }
+
+        function centralizarEmMim() {
+            if (usuarioLat && usuarioLng) map.setView([usuarioLat, usuarioLng], 16);
+            else obterLocalizacao();
+        }
+        obterLocalizacao();
+
+        // ===== COMPARTILHAR =====
+        function compartilharLocalizacao() {
+            if (!usuarioLat) { alert('Aguarde o GPS!'); return; }
+            const url = window.location.origin + window.location.pathname + '?lat=' + usuarioLat + '&lng=' + usuarioLng;
+            if (navigator.share) {
+                navigator.share({ title: 'Minha localização', url: url }).catch(function() { copiarLink(url); });
+            } else copiarLink(url);
+        }
+        function copiarLink(url) {
+            if (navigator.clipboard) navigator.clipboard.writeText(url).then(function() { alert('✅ Link copiado!\n' + url); });
+            else prompt('Copie o link:', url);
+        }
+
+        (function() {
+            const p = new URLSearchParams(window.location.search);
+            if (p.has('lat') && p.has('lng')) {
+                destinoLat = parseFloat(p.get('lat'));
+                destinoLng = parseFloat(p.get('lng'));
+                map.setView([destinoLat, destinoLng], 17);
+                atualizarMarcador('Local compartilhado');
+                setStatus('📍 Local recebido de um amigo!');
+                document.getElementById('btnAtivar').disabled = false;
+            }
+        })();
+
+        // ===== FAVORITOS =====
+        function carregarFavoritos() {
+            const favs = JSON.parse(localStorage.getItem('paradasFavoritas')) || [];
+            const caixa = document.getElementById('listaFavoritos');
+            caixa.innerHTML = '';
+            if (favs.length === 0) {
+                caixa.innerHTML = '<p style="width:100%;text-align:center;color:var(--suave);font-size:12px;">Toque no mapa e salve como Casa ou Trabalho ⭐</p>';
+                return;
+            }
+            favs.forEach(function(fav, i) {
+                const b = document.createElement('button');
+                b.className = 'btn-fav';
+                b.innerText = '📍 ' + fav.nome;
+                b.onclick = function() { aplicarDestino(fav.lat, fav.lng, fav.nome); };
+                b.oncontextmenu = function(e) {
+                    e.preventDefault();
+                    if (confirm('Excluir "' + fav.nome + '"?')) {
+                        favs.splice(i, 1);
+                        localStorage.setItem('paradasFavoritas', JSON.stringify(favs));
+                        carregarFavoritos();
+                    }
+                };
+                caixa.appendChild(b);
+            });
+        }
+
+        function salvarComo(nome) {
+            const lat = destinoLat || usuarioLat;
+            const lng = destinoLng || usuarioLng;
+            if (!lat) { alert('Marque no mapa, busque ou aguarde o GPS!'); return; }
+            const favs = JSON.parse(localStorage.getItem('paradasFavoritas')) || [];
+            const resto = favs.filter(function(f) { return f.nome !== nome; });
+            resto.push({ nome: nome, lat: lat, lng: lng });
+            localStorage.setItem('paradasFavoritas', JSON.stringify(resto));
+            carregarFavoritos();
+            alert('✅ ' + nome + ' salvo!');
+        }
+
+        function aplicarDestino(lat, lng, nome) {
+            destinoLat = lat; destinoLng = lng;
+            alarmeDisparado = false;
+            atualizarMarcador(nome);
+            setStatus(nome + ' selecionado!');
+            document.getElementById('btnAtivar').disabled = false;
+        }
+
+        function atualizarMarcador(texto) {
+            if (marcadorDestino) map.removeLayer(marcadorDestino);
+            marcadorDestino = L.marker([destinoLat, destinoLng]).addTo(map)
+                .bindPopup('<b>' + texto + '</b>').openPopup();
+        }
+
+        function setStatus(t) { document.getElementById('status').innerText = t; }
+
+        async function manterTelaLigada() {
+            try { if ('wakeLock' in navigator) travaDeTela = await navigator.wakeLock.request('screen'); } catch (e) {}
+        }
+
+        // ===== VIAGEM =====
+        function iniciarViagem() {
+            if (!destinoLat) { alert('Marque um destino primeiro!'); return; }
+            document.getElementById('btnAtivar').style.display = 'none';
+            document.getElementById('btnParar').style.display = 'block';
+            document.getElementById('indicadorAtividade').classList.add('show');
+            document.getElementById('stats').classList.add('show');
+            setStatus('🛰️ Conectando aos satélites...');
+            distanciaPercorrida = 0; ultimaPosicao = null;
+            manterTelaLigada();
+            idRastreio = navigator.geolocation.watchPosition(verificarDistancia, function() {
+                setStatus('⚠️ Ligue o GPS!');
+            }, { enableHighAccuracy: true, maximumAge: 0, timeout: 15000 });
+        }
+
+        function pararViagem() {
+            if (idRastreio) navigator.geolocation.clearWatch(idRastreio);
+            if (travaDeTela) { travaDeTela.release(); travaDeTela = null; }
+            if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+            document.getElementById('btnAtivar').style.display = 'block';
+            document.getElementById('btnParar').style.display = 'none';
+            document.getElementById('indicadorAtividade').classList.remove('show');
+            document.getElementById('stats').classList.remove('show');
+            document.getElementById('eta').innerText = '';
+            setStatus('⏸️ Monitoramento pausado.');
+            alarmeDisparado = false;
+        }
+
+        function verificarDistancia(pos) {
+            usuarioLat = pos.coords.latitude;
+            usuarioLng = pos.coords.longitude;
+            const vel = pos.coords.speed;
+            desenharUsuario();
+            map.setView([usuarioLat, usuarioLng]);
+
+            if (ultimaPosicao) {
+                const d = calcularDistancia(ultimaPosicao.lat, ultimaPosicao.lng, usuarioLat, usuarioLng);
+                if (d < 100) distanciaPercorrida += d;
+            }
+            ultimaPosicao = { lat: usuarioLat, lng: usuarioLng };
+
+            const distancia = calcularDistancia(usuarioLat, usuarioLng, destinoLat, destinoLng);
+            document.getElementById('statFalta').innerText = Math.round(distancia) + ' m';
+            document.getElementById('statPerc').innerText = Math.round(distanciaPercorrida) + ' m';
+            document.getElementById('statVel').innerText = (vel !== null && vel > 0) ? (vel * 3.6).toFixed(0) + ' km/h' : '0 km/h';
+            setStatus('Faltam: ' + Math.round(distancia) + ' metros');
+
+            if (vel !== null && vel > 1.5) {
+                document.getElementById('eta').innerText = '⏱️ Chegada em ~' + Math.ceil(distancia / vel / 60) + ' min';
+            }
+
+            const limite = parseInt(document.getElementById('distanciaSelect').value);
+            if (distancia <= limite) dispararAlarme();
+        }
+
+        function dispararAlarme() {
+            if (alarmeDisparado) return;
+            alarmeDisparado = true;
+            if (navigator.vibrate) navigator.vibrate([500, 200, 500, 200, 1000]);
+            if ('speechSynthesis' in window) {
+                window.speechSynthesis.cancel();
+                const msg = new SpeechSynthesisUtterance('Atenção! Você chegou na sua parada. Pode acordar e se preparar para descer.');
+                msg.lang = 'pt-BR';
+                msg.rate = 1.1;
+                window.speechSynthesis.speak(msg);
+            }
+            setStatus('🚨 CHEGOU NA PARADA! 🚨');
+            document.getElementById('status').style.color = '#ef4444';
+        }
+
+        function calcularDistancia(lat1, lon1, lat2, lon2) {
+            const R = 6371e3;
+            const p1 = lat1 * Math.PI / 180, p2 = lat2 * Math.PI / 180;
+            const dp = (lat2 - lat1) * Math.PI / 180;
+            const dl = (lon2 - lon1) * Math.PI / 180;
+            const a = Math.sin(dp/2)**2 + Math.cos(p1) * Math.cos(p2) * Math.sin(dl/2)**2;
+            return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+        }
+
+        carregarFavoritos();
+    </script>
+</body>
+</html>
