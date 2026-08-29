@@ -49,6 +49,72 @@
             padding-bottom: 20px;
         }
 
+        /* ===== TELA DE BOAS-VINDAS (PRIMEIRA VEZ) ===== */
+        .overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(0,0,0,0.7);
+            backdrop-filter: blur(8px);
+            z-index: 9999;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+        .overlay.escondido { display: none; }
+
+        .card-tutorial {
+            background: var(--card);
+            border: 1px solid var(--borda);
+            border-radius: 24px;
+            padding: 25px;
+            max-width: 400px;
+            width: 100%;
+            text-align: center;
+            backdrop-filter: blur(20px);
+            box-shadow: var(--sombra);
+            max-height: 85vh;
+            overflow-y: auto;
+        }
+
+        .tutorial-emoji { font-size: 56px; margin-bottom: 10px; }
+
+        .card-tutorial h2 {
+            font-size: 24px;
+            font-weight: 800;
+            background: linear-gradient(90deg, var(--grad1), var(--grad2));
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+        }
+
+        .tutorial-frase { color: var(--suave); margin: 8px 0 15px; font-size: 14px; }
+
+        #tutorialPassos { display: none; }
+        #tutorialPassos ol {
+            text-align: left;
+            margin: 0 0 15px;
+            padding-left: 20px;
+            color: var(--texto);
+            font-size: 14px;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+        #tutorialPassos b { color: var(--grad2); }
+
+        .btn-tutorial-ver {
+            background: transparent;
+            border: 1px solid var(--grad2);
+            color: var(--grad2);
+            width: 100%;
+            margin-bottom: 10px;
+        }
+        .btn-tutorial {
+            background: linear-gradient(135deg, var(--grad1), var(--grad2));
+            width: 100%;
+        }
+
         /* ===== TOPO LIMPO: SÓ O NOME ===== */
         .topo {
             position: relative;
@@ -66,7 +132,6 @@
             color: transparent;
         }
 
-        /* Botão de tema flutuante */
         .btn-tema {
             position: absolute;
             top: 20px;
@@ -83,7 +148,6 @@
             box-shadow: var(--sombra);
         }
 
-        /* Chips de status */
         .chips {
             display: flex;
             justify-content: center;
@@ -110,7 +174,7 @@
         }
         .ponto.off { background: #ef4444; box-shadow: 0 0 8px #ef4444; }
 
-        /* ===== BUSCA (PILL DE VIDRO) ===== */
+        /* ===== BUSCA ===== */
         .busca-wrap {
             display: flex;
             gap: 8px;
@@ -143,7 +207,7 @@
             cursor: pointer;
         }
 
-        /* ===== MAPA ARREDONDADO ===== */
+        /* ===== MAPA ===== */
         .mapa-wrap {
             margin: 0 16px 16px;
             border-radius: 24px;
@@ -170,7 +234,7 @@
             box-shadow: 0 6px 16px rgba(99,102,241,0.5);
         }
 
-        /* ===== PAINEL EM CARDS ===== */
+        /* ===== PAINEL ===== */
         .painel {
             padding: 0 16px;
             max-width: 600px;
@@ -290,7 +354,7 @@
         .indicador-atividade.show { display: block; }
         @keyframes piscar { 0%,100% { opacity: 1; } 50% { opacity: 0.4; } }
 
-        /* ===== RODAPÉ COM OCruel ===== */
+        /* ===== RODAPÉ ===== */
         .creditos {
             text-align: center;
             font-size: 13px;
@@ -305,11 +369,40 @@
             font-weight: 800;
             font-size: 15px;
         }
+        .link-tutorial {
+            color: var(--grad2);
+            font-size: 12px;
+            text-decoration: none;
+            display: inline-block;
+            margin-top: 6px;
+        }
 
         .leaflet-control-attribution { font-size: 9px !important; }
     </style>
 </head>
 <body>
+
+    <!-- ===== TELA DE BOAS-VINDAS (SÓ NA PRIMEIRA VEZ) ===== -->
+    <div class="overlay" id="overlayBoasVindas">
+        <div class="card-tutorial">
+            <div class="tutorial-emoji">🚌</div>
+            <h2>Acorda no Ponto</h2>
+            <p class="tutorial-frase">Nunca mais durma além da sua parada! O app te avisa com voz e vibração quando estiver chegando no seu ponto.</p>
+
+            <div id="tutorialPassos">
+                <ol>
+                    <li>Permita o acesso ao <b>GPS</b> 📍</li>
+                    <li>Toque no mapa ou <b>busque</b> sua parada 🔍</li>
+                    <li>Toque em <b>Iniciar Viagem</b> 🚀</li>
+                    <li>Diminua o brilho e <b>descanse</b> 😴</li>
+                    <li>Perto do ponto, o app <b>fala e vibra</b> pra te acordar 🚨</li>
+                </ol>
+            </div>
+
+            <button class="btn-tutorial-ver" onclick="mostrarPassos()">Como funciona? 👀</button>
+            <button class="btn-tutorial" onclick="fecharTutorial()">Começar 🚀</button>
+        </div>
+    </div>
 
     <!-- TOPO: SÓ O NOME -->
     <header class="topo">
@@ -370,8 +463,11 @@
         <button class="btn-parar" id="btnParar" onclick="pararViagem()">⏹️ Parar Monitoramento</button>
         <button class="btn-compartilhar" onclick="compartilharLocalizacao()">📤 Compartilhar minha localização</button>
 
-        <!-- RODAPÉ: OCruel EM BAIXO -->
-        <p class="creditos">Desenvolvido por <strong>OCruel</strong> 🚀</p>
+        <!-- RODAPÉ -->
+        <p class="creditos">
+            Desenvolvido por <strong>OCruel</strong> 🚀<br>
+            <a href="#" class="link-tutorial" onclick="reabrirTutorial(); return false;">❓ Como funciona</a>
+        </p>
     </main>
 
     <script>
@@ -382,6 +478,26 @@
         let idRastreio = null, travaDeTela = null;
         let alarmeDisparado = false;
         let distanciaPercorrida = 0, ultimaPosicao = null;
+
+        // ===== TUTORIAL (PRIMEIRA VEZ) =====
+        function mostrarPassos() {
+            const passos = document.getElementById('tutorialPassos');
+            passos.style.display = passos.style.display === 'none' ? 'block' : 'none';
+        }
+
+        function fecharTutorial() {
+            document.getElementById('overlayBoasVindas').classList.add('escondido');
+            localStorage.setItem('jaViTutorial', 'sim');
+        }
+
+        function reabrirTutorial() {
+            document.getElementById('overlayBoasVindas').classList.remove('escondido');
+        }
+
+        // Se já viu antes, não mostra de novo
+        if (localStorage.getItem('jaViTutorial') === 'sim') {
+            document.getElementById('overlayBoasVindas').classList.add('escondido');
+        }
 
         // ===== TEMA =====
         let temaAtual = localStorage.getItem('temaApp') || 'escuro';
@@ -394,7 +510,6 @@
                     attribution: '© OpenStreetMap, © Esri'
                 });
             }
-            // Escuro: base cinza-escuro + camada de nomes de ruas
             return L.layerGroup([
                 L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}', {
                     maxZoom: 16,
@@ -447,27 +562,57 @@
         window.addEventListener('offline', atualizarConexao);
         atualizarConexao();
 
-        // ===== BUSCA =====
+        // ===== BUSCA (Photon + fallback Nominatim) =====
+        function aplicarBusca(lat, lng, nome) {
+            destinoLat = lat;
+            destinoLng = lng;
+            alarmeDisparado = false;
+            map.setView([lat, lng], 17);
+            atualizarMarcador(nome);
+            setStatus('📍 ' + nome);
+            document.getElementById('btnAtivar').disabled = false;
+        }
+
         async function buscarEndereco() {
             const termo = document.getElementById('busca').value.trim();
             if (!termo) { alert('Digite um endereço!'); return; }
             setStatus('🔍 Buscando...');
+
+            // Tenta Photon (Komoot) — aceita apps sem bloquear
             try {
-                const resp = await fetch('https://nominatim.openstreetmap.org/search?q=' +
+                const resp = await fetch('https://photon.komoot.io/api/?q=' + encodeURIComponent(termo) + '&limit=1');
+                const dados = await resp.json();
+                if (dados.features && dados.features.length > 0) {
+                    const f = dados.features[0];
+                    const lng = f.geometry.coordinates[0];
+                    const lat = f.geometry.coordinates[1];
+                    const p = f.properties;
+                    const nome = [p.name || p.street, p.city || p.state].filter(Boolean).join(', ') || termo;
+                    aplicarBusca(lat, lng, nome);
+                    return;
+                }
+                setStatus('❌ Endereço não encontrado.');
+                return;
+            } catch (e) {
+                console.log('Photon falhou, tentando Nominatim...');
+            }
+
+            // Plano B: Nominatim
+            try {
+                const resp2 = await fetch('https://nominatim.openstreetmap.org/search?q=' +
                     encodeURIComponent(termo) + '&format=json&limit=1',
                     { headers: { 'Accept-Language': 'pt-BR' } });
-                const dados = await resp.json();
-                if (dados.length > 0) {
-                    destinoLat = parseFloat(dados[0].lat);
-                    destinoLng = parseFloat(dados[0].lon);
-                    alarmeDisparado = false;
-                    map.setView([destinoLat, destinoLng], 17);
-                    atualizarMarcador(dados[0].display_name.split(',')[0]);
-                    setStatus('📍 ' + dados[0].display_name.split(',')[0]);
-                    document.getElementById('btnAtivar').disabled = false;
-                } else setStatus('❌ Endereço não encontrado.');
-            } catch (e) { setStatus('⚠️ Erro na busca.'); }
+                const dados2 = await resp2.json();
+                if (dados2.length > 0) {
+                    aplicarBusca(parseFloat(dados2[0].lat), parseFloat(dados2[0].lon), dados2[0].display_name.split(',')[0]);
+                    return;
+                }
+                setStatus('❌ Endereço não encontrado.');
+            } catch (e2) {
+                setStatus('⚠️ Erro na busca. Verifique a internet.');
+            }
         }
+
         document.getElementById('busca').addEventListener('keypress', function(e) {
             if (e.key === 'Enter') buscarEndereco();
         });
