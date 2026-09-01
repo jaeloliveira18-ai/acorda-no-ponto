@@ -2,7 +2,6 @@
 <html lang="pt-BR">
 <head>
     <meta charset="UTF-8">
-    <!-- LINHAS ANTI-CACHE (atualizações instantâneas) -->
     <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
     <meta http-equiv="Pragma" content="no-cache">
     <meta http-equiv="Expires" content="0">
@@ -14,7 +13,6 @@
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 
     <style>
-        /* ===== TEMAS COM VARIÁVEIS ===== */
         :root {
             --fundo1: #0b0f1a;
             --fundo2: #131a2b;
@@ -49,7 +47,55 @@
             padding-bottom: 20px;
         }
 
-        /* ===== TELA DE BOAS-VINDAS (PRIMEIRA VEZ) ===== */
+        /* ===== ALARME EM TELA CHEIA ===== */
+        .alarme-overlay {
+            position: fixed;
+            inset: 0;
+            z-index: 10000;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            animation: alarmePiscar 0.5s infinite alternate;
+        }
+        .alarme-overlay.escondido { display: none; }
+        @keyframes alarmePiscar {
+            from { background: #7f1d1d; }
+            to { background: #ef4444; }
+        }
+        .alarme-card {
+            text-align: center;
+            color: #fff;
+            width: 100%;
+            max-width: 400px;
+        }
+        .alarme-card .emoji { font-size: 90px; animation: tremer 0.3s infinite; }
+        @keyframes tremer {
+            0%,100% { transform: rotate(0deg); }
+            25% { transform: rotate(-10deg); }
+            75% { transform: rotate(10deg); }
+        }
+        .alarme-card h2 {
+            font-size: 42px;
+            font-weight: 900;
+            margin: 15px 0 5px;
+            text-shadow: 0 4px 12px rgba(0,0,0,0.5);
+        }
+        .alarme-card p { font-size: 18px; margin-bottom: 30px; }
+        .alarme-card button {
+            background: #fff;
+            color: #b91c1c;
+            font-size: 20px;
+            font-weight: 900;
+            padding: 20px;
+            width: 100%;
+            border-radius: 16px;
+            border: none;
+            cursor: pointer;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.4);
+        }
+
+        /* ===== TUTORIAL ===== */
         .overlay {
             position: fixed;
             inset: 0;
@@ -115,7 +161,7 @@
             width: 100%;
         }
 
-        /* ===== TOPO LIMPO: SÓ O NOME ===== */
+        /* ===== TOPO ===== */
         .topo {
             position: relative;
             text-align: center;
@@ -354,7 +400,6 @@
         .indicador-atividade.show { display: block; }
         @keyframes piscar { 0%,100% { opacity: 1; } 50% { opacity: 0.4; } }
 
-        /* ===== RODAPÉ ===== */
         .creditos {
             text-align: center;
             font-size: 13px;
@@ -382,20 +427,30 @@
 </head>
 <body>
 
-    <!-- ===== TELA DE BOAS-VINDAS (SÓ NA PRIMEIRA VEZ) ===== -->
-    <div class="overlay" id="overlayBoasVindas">
+    <!-- ===== ALARME TELA CHEIA ===== -->
+    <div class="alarme-overlay escondido" id="overlayAlarme">
+        <div class="alarme-card">
+            <div class="emoji">🚨</div>
+            <h2>DESCA AGORA!</h2>
+            <p>Você chegou na sua parada</p>
+            <button onclick="pararAlarme()">✅ PARAR ALARME</button>
+        </div>
+    </div>
+
+    <!-- ===== TUTORIAL PRIMEIRA VEZ ===== -->
+    <div class="overlay escondido" id="overlayBoasVindas">
         <div class="card-tutorial">
             <div class="tutorial-emoji">🚌</div>
             <h2>Acorda no Ponto</h2>
-            <p class="tutorial-frase">Nunca mais durma além da sua parada! O app te avisa com voz e vibração quando estiver chegando no seu ponto.</p>
+            <p class="tutorial-frase">Nunca mais durma além da sua parada! O app te avisa com sirene, voz e vibração quando estiver chegando no seu ponto.</p>
 
             <div id="tutorialPassos">
                 <ol>
                     <li>Permita o acesso ao <b>GPS</b> 📍</li>
                     <li>Toque no mapa ou <b>busque</b> sua parada 🔍</li>
                     <li>Toque em <b>Iniciar Viagem</b> 🚀</li>
-                    <li>Diminua o brilho e <b>descanse</b> 😴</li>
-                    <li>Perto do ponto, o app <b>fala e vibra</b> pra te acordar 🚨</li>
+                    <li>Diminua o brilho e <b>descanse</b> (tela fica ligada) 😴</li>
+                    <li>Perto do ponto: <b>sirene + tela vermelha + vibração</b> 🚨</li>
                 </ol>
             </div>
 
@@ -404,7 +459,7 @@
         </div>
     </div>
 
-    <!-- TOPO: SÓ O NOME -->
+    <!-- TOPO -->
     <header class="topo">
         <button class="btn-tema" id="btnTema" onclick="alternarTema()">🌙</button>
         <h1>🚌 Acorda no Ponto</h1>
@@ -463,7 +518,6 @@
         <button class="btn-parar" id="btnParar" onclick="pararViagem()">⏹️ Parar Monitoramento</button>
         <button class="btn-compartilhar" onclick="compartilharLocalizacao()">📤 Compartilhar minha localização</button>
 
-        <!-- RODAPÉ -->
         <p class="creditos">
             Desenvolvido por <strong>OCruel</strong> 🚀<br>
             <a href="#" class="link-tutorial" onclick="reabrirTutorial(); return false;">❓ Como funciona</a>
@@ -476,33 +530,33 @@
         let usuarioLat = null, usuarioLng = null;
         let marcadorDestino = null, marcadorUsuario = null;
         let idRastreio = null, travaDeTela = null;
-        let alarmeDisparado = false;
+        let alarmeDisparado = false, avisoPrevio = false, viagemAtiva = false;
         let distanciaPercorrida = 0, ultimaPosicao = null;
+        let sirenInt = null, vibInt = null;
+        let audioCtx = null, audioSilencioso = null;
 
-        // ===== TUTORIAL (PRIMEIRA VEZ) =====
+        // Áudio silencioso (mantém o app vivo em segundo plano)
+        const WAV_SILENCIO = 'data:audio/wav;base64,UklGRigAAABXQVZFZm10IBAAAAABAAEARKwAAIhYAQACABAAZGF0YQQAAAAAAAAA';
+
+        // ===== TUTORIAL =====
         function mostrarPassos() {
             const passos = document.getElementById('tutorialPassos');
             passos.style.display = passos.style.display === 'none' ? 'block' : 'none';
         }
-
         function fecharTutorial() {
             document.getElementById('overlayBoasVindas').classList.add('escondido');
             localStorage.setItem('jaViTutorial', 'sim');
         }
-
         function reabrirTutorial() {
             document.getElementById('overlayBoasVindas').classList.remove('escondido');
         }
-
-        // Se já viu antes, não mostra de novo
-        if (localStorage.getItem('jaViTutorial') === 'sim') {
-            document.getElementById('overlayBoasVindas').classList.add('escondido');
+        if (localStorage.getItem('jaViTutorial') !== 'sim') {
+            document.getElementById('overlayBoasVindas').classList.remove('escondido');
         }
 
         // ===== TEMA =====
         let temaAtual = localStorage.getItem('temaApp') || 'escuro';
 
-        // ===== MAPAS: Esri (grátis, sem chave, sem marca d'água, não bloqueia APK) =====
         function criarCamadaMapa(tema) {
             if (tema === 'claro') {
                 return L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}', {
@@ -546,6 +600,7 @@
             destinoLat = e.latlng.lat;
             destinoLng = e.latlng.lng;
             alarmeDisparado = false;
+            avisoPrevio = false;
             atualizarMarcador('Nova Parada');
             setStatus('Destino marcado!');
             document.getElementById('btnAtivar').disabled = false;
@@ -562,11 +617,12 @@
         window.addEventListener('offline', atualizarConexao);
         atualizarConexao();
 
-        // ===== BUSCA (Photon + fallback Nominatim) =====
+        // ===== BUSCA =====
         function aplicarBusca(lat, lng, nome) {
             destinoLat = lat;
             destinoLng = lng;
             alarmeDisparado = false;
+            avisoPrevio = false;
             map.setView([lat, lng], 17);
             atualizarMarcador(nome);
             setStatus('📍 ' + nome);
@@ -577,27 +633,19 @@
             const termo = document.getElementById('busca').value.trim();
             if (!termo) { alert('Digite um endereço!'); return; }
             setStatus('🔍 Buscando...');
-
-            // Tenta Photon (Komoot) — aceita apps sem bloquear
             try {
                 const resp = await fetch('https://photon.komoot.io/api/?q=' + encodeURIComponent(termo) + '&limit=1');
                 const dados = await resp.json();
                 if (dados.features && dados.features.length > 0) {
                     const f = dados.features[0];
-                    const lng = f.geometry.coordinates[0];
-                    const lat = f.geometry.coordinates[1];
                     const p = f.properties;
                     const nome = [p.name || p.street, p.city || p.state].filter(Boolean).join(', ') || termo;
-                    aplicarBusca(lat, lng, nome);
+                    aplicarBusca(f.geometry.coordinates[1], f.geometry.coordinates[0], nome);
                     return;
                 }
                 setStatus('❌ Endereço não encontrado.');
                 return;
-            } catch (e) {
-                console.log('Photon falhou, tentando Nominatim...');
-            }
-
-            // Plano B: Nominatim
+            } catch (e) {}
             try {
                 const resp2 = await fetch('https://nominatim.openstreetmap.org/search?q=' +
                     encodeURIComponent(termo) + '&format=json&limit=1',
@@ -612,7 +660,6 @@
                 setStatus('⚠️ Erro na busca. Verifique a internet.');
             }
         }
-
         document.getElementById('busca').addEventListener('keypress', function(e) {
             if (e.key === 'Enter') buscarEndereco();
         });
@@ -632,7 +679,7 @@
                 document.getElementById('pontoGPS').classList.add('off');
                 document.getElementById('textoGPS').innerText = 'GPS negado';
                 setStatus('⚠️ Permita o acesso à localização!');
-            }, { enableHighAccuracy: true, timeout: 15000 });
+            }, { enableHighAccuracy: true, timeout: 30000 });
         }
 
         function desenharUsuario() {
@@ -714,6 +761,7 @@
         function aplicarDestino(lat, lng, nome) {
             destinoLat = lat; destinoLng = lng;
             alarmeDisparado = false;
+            avisoPrevio = false;
             atualizarMarcador(nome);
             setStatus(nome + ' selecionado!');
             document.getElementById('btnAtivar').disabled = false;
@@ -727,8 +775,103 @@
 
         function setStatus(t) { document.getElementById('status').innerText = t; }
 
+        // ===== ÁUDIO (SIRENE + MANTER VIVO) =====
+        function destravarAudio() {
+            try {
+                if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+                if (audioCtx.state === 'suspended') audioCtx.resume();
+            } catch (e) {}
+        }
+
+        function tocarSirene() {
+            if (!audioCtx) return;
+            try {
+                const o = audioCtx.createOscillator();
+                const g = audioCtx.createGain();
+                o.type = 'square';
+                g.gain.value = 0.4;
+                o.connect(g);
+                g.connect(audioCtx.destination);
+                const t = audioCtx.currentTime;
+                o.frequency.setValueAtTime(900, t);
+                o.frequency.setValueAtTime(600, t + 0.5);
+                o.frequency.setValueAtTime(900, t + 1);
+                o.frequency.setValueAtTime(600, t + 1.5);
+                o.start(t);
+                o.stop(t + 2);
+            } catch (e) {}
+        }
+
+        function ativarModoVivo() {
+            try {
+                if (!audioSilencioso) {
+                    audioSilencioso = new Audio(WAV_SILENCIO);
+                    audioSilencioso.loop = true;
+                    audioSilencioso.volume = 0.01;
+                }
+                audioSilencioso.play().catch(function(){});
+            } catch (e) {}
+        }
+
+        function falar(texto) {
+            try {
+                if ('speechSynthesis' in window) {
+                    window.speechSynthesis.cancel();
+                    const msg = new SpeechSynthesisUtterance(texto);
+                    msg.lang = 'pt-BR';
+                    msg.rate = 1.1;
+                    msg.volume = 1;
+                    window.speechSynthesis.speak(msg);
+                }
+            } catch (e) {}
+        }
+
         async function manterTelaLigada() {
             try { if ('wakeLock' in navigator) travaDeTela = await navigator.wakeLock.request('screen'); } catch (e) {}
+        }
+
+        // Reativa a trava quando a tela volta
+        document.addEventListener('visibilitychange', function() {
+            if (document.visibilityState === 'visible' && viagemAtiva) manterTelaLigada();
+        });
+
+        // ===== ALARME =====
+        function avisarPreviamente() {
+            falar('Atenção! Sua parada está se aproximando.');
+            if (navigator.vibrate) navigator.vibrate([600, 300, 600]);
+            setStatus('⚠️ Parada se aproximando!');
+        }
+
+        function dispararAlarme() {
+            if (alarmeDisparado) return;
+            alarmeDisparado = true;
+
+            // 1. Tela cheia vermelha piscando
+            document.getElementById('overlayAlarme').classList.remove('escondido');
+
+            // 2. Sirene WebAudio (não depende de voz nem de internet)
+            destravarAudio();
+            tocarSirene();
+            sirenInt = setInterval(tocarSirene, 2200);
+
+            // 3. Vibração em loop até parar
+            if (navigator.vibrate) {
+                navigator.vibrate([1000, 400, 1000]);
+                vibInt = setInterval(function() { navigator.vibrate([1000, 400, 1000]); }, 2600);
+            }
+
+            // 4. Voz (bônus, se funcionar)
+            falar('Atenção! Você chegou na sua parada. Desça agora!');
+        }
+
+        function pararAlarme() {
+            alarmeDisparado = false;
+            document.getElementById('overlayAlarme').classList.add('escondido');
+            if (sirenInt) clearInterval(sirenInt);
+            if (vibInt) clearInterval(vibInt);
+            if (navigator.vibrate) navigator.vibrate(0);
+            if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+            pararViagem();
         }
 
         // ===== VIAGEM =====
@@ -740,26 +883,39 @@
             document.getElementById('stats').classList.add('show');
             setStatus('🛰️ Conectando aos satélites...');
             distanciaPercorrida = 0; ultimaPosicao = null;
+            alarmeDisparado = false; avisoPrevio = false; viagemAtiva = true;
+
+            // Destrava o áudio no clique (gesto do usuário) e mantém o app vivo
+            destravarAudio();
+            ativarModoVivo();
             manterTelaLigada();
+
             idRastreio = navigator.geolocation.watchPosition(verificarDistancia, function() {
-                setStatus('⚠️ Ligue o GPS!');
-            }, { enableHighAccuracy: true, maximumAge: 0, timeout: 15000 });
+                setStatus('⚠️ Aguardando sinal do GPS...');
+            }, { enableHighAccuracy: true, maximumAge: 0, timeout: 30000 });
         }
 
         function pararViagem() {
+            viagemAtiva = false;
             if (idRastreio) navigator.geolocation.clearWatch(idRastreio);
             if (travaDeTela) { travaDeTela.release(); travaDeTela = null; }
             if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+            if (audioSilencioso) audioSilencioso.pause();
             document.getElementById('btnAtivar').style.display = 'block';
             document.getElementById('btnParar').style.display = 'none';
             document.getElementById('indicadorAtividade').classList.remove('show');
             document.getElementById('stats').classList.remove('show');
             document.getElementById('eta').innerText = '';
             setStatus('⏸️ Monitoramento pausado.');
-            alarmeDisparado = false;
         }
 
+        // ===== PRECISÃO MÁXIMA + RASTREIO =====
         function verificarDistancia(pos) {
+            const precisao = pos.coords.accuracy || 999;
+
+            // Ignora leituras com erro maior que 120m (precisão máxima)
+            if (precisao > 120) return;
+
             usuarioLat = pos.coords.latitude;
             usuarioLng = pos.coords.longitude;
             const vel = pos.coords.speed;
@@ -778,27 +934,23 @@
             document.getElementById('statVel').innerText = (vel !== null && vel > 0) ? (vel * 3.6).toFixed(0) + ' km/h' : '0 km/h';
             setStatus('Faltam: ' + Math.round(distancia) + ' metros');
 
+            // Mostra precisão do GPS em tempo real
+            let infoEta = '🎯 ±' + Math.round(precisao) + 'm';
             if (vel !== null && vel > 1.5) {
-                document.getElementById('eta').innerText = '⏱️ Chegada em ~' + Math.ceil(distancia / vel / 60) + ' min';
+                infoEta = '⏱️ ~' + Math.ceil(distancia / vel / 60) + ' min • ' + infoEta;
             }
+            document.getElementById('eta').innerText = infoEta;
 
             const limite = parseInt(document.getElementById('distanciaSelect').value);
-            if (distancia <= limite) dispararAlarme();
-        }
 
-        function dispararAlarme() {
-            if (alarmeDisparado) return;
-            alarmeDisparado = true;
-            if (navigator.vibrate) navigator.vibrate([500, 200, 500, 200, 1000]);
-            if ('speechSynthesis' in window) {
-                window.speechSynthesis.cancel();
-                const msg = new SpeechSynthesisUtterance('Atenção! Você chegou na sua parada. Pode acordar e se preparar para descer.');
-                msg.lang = 'pt-BR';
-                msg.rate = 1.1;
-                window.speechSynthesis.speak(msg);
+            // Aviso antecipado (2x o limite) — segunda chance de acordar
+            if (!avisoPrevio && distancia <= limite * 2) {
+                avisoPrevio = true;
+                avisarPreviamente();
             }
-            setStatus('🚨 CHEGOU NA PARADA! 🚨');
-            document.getElementById('status').style.color = '#ef4444';
+
+            // Alarme final
+            if (distancia <= limite) dispararAlarme();
         }
 
         function calcularDistancia(lat1, lon1, lat2, lon2) {
